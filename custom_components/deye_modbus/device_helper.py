@@ -13,7 +13,9 @@ def build_device_info(entry) -> DeviceInfo:
     model = get_model(entry.data.get(CONF_MODEL))
     return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
-        name=f"Deye {model['model']}",
+        # The device name is the prefix of every entity_id (sensor.<name>_<entity>).
+        # A model may override it with a short "device_name".
+        name=model.get("device_name") or f"Deye {model['model']}",
         manufacturer=model["manufacturer"],
         model=model["model"],
         configuration_url=(f"http://{host}" if host else None),

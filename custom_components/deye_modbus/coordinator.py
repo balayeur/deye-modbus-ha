@@ -61,6 +61,15 @@ class RegisterDef:
     enabled_default: bool = True             # entity_registry_enabled_default
     precision: int | None = None             # suggested_display_precision (decimals)
     entity_category: str | None = None       # "diagnostic" for informational sensors
+    high_address: int | None = None          # 32-bit only: address of the high word when it is not address + 1
+
+    @property
+    def end_address(self) -> int:
+        """First address after the last word this value needs."""
+        end = self.address + self.count
+        if self.high_address is not None:
+            end = max(end, self.high_address + 1)
+        return end
 
 
 class DeyeModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -171,14 +180,14 @@ class DeyeModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         acc: list[RegisterDef] = []
         for r in regs:
             if start is None:
-                start, end, acc = r.address, r.address + r.count, [r]
+                start, end, acc = r.address, r.end_address, [r]
                 continue
-            if r.address <= end + GAP and (r.address + r.count - start) <= MAX_WORDS:
-                end = max(end, r.address + r.count)
+            if r.address <= end + GAP and (r.end_address - start) <= MAX_WORDS:
+                end = max(end, r.end_address)
                 acc.append(r)
             else:
                 await self._read_window(fn, out, start, end, acc)
-                start, end, acc = r.address, r.address + r.count, [r]
+                start, end, acc = r.address, r.end_address, [r]
         if start is not None:
             await self._read_window(fn, out, start, end, acc)
 
@@ -203,7 +212,14 @@ class DeyeModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 v -= 0x10000
             return (v - r.offset) * r.scale
         if r.count == 2:
-            if r.word_order == "low_high":
+            if r.high_address is not None:
+                # Split value: the low word is at ``address``, the high word
+                # elsewhere in the same read window.
+                high_off = r.high_address - start
+                if not 0 <= high_off < len(raw):
+                    return None
+                low, high = chunk[0], raw[high_off]
+            elif r.word_order == "low_high":
                 low, high = chunk[0], chunk[1]
             else:
                 high, low = chunk[0], chunk[1]

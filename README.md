@@ -1,6 +1,6 @@
 # Deye Modbus for Home Assistant
 
-Local Home Assistant integration for **Deye three-phase hybrid inverters** (SUN-\*K-SG04LP3 / SG05LP3 family, including the SUN-12K-SG05LP3). It talks Modbus TCP directly to the inverter's WiFi/LAN logger or an RS485-to-TCP gateway — no cloud, no SolarMAN account required.
+Local Home Assistant integration for **Deye hybrid inverters**: three-phase (SUN-\*K-SG04LP3 / SG05LP3 family, including the SUN-12K-SG05LP3) and single-phase (SUN-3/5/6K-SG06LP1). It talks Modbus TCP directly to the inverter's WiFi/LAN logger or an RS485-to-TCP gateway — no cloud, no SolarMAN account required.
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
 [![Integration](https://img.shields.io/badge/type-local__polling-brightgreen.svg)](#)
@@ -83,13 +83,32 @@ Look in your router's DHCP client list for the logger (often named `Solarman*` /
 
 ## Supported models
 
-All of these share the three-phase low-voltage hybrid protocol (device type `0x0500`) and the same register map:
+Each model uses a bundled register map. Three-phase low-voltage hybrids share the `0x0500` protocol and one map; single-phase hybrids use the `0x0300` protocol and their own map.
 
-| Model key | Label |
-|-----------|-------|
-| `sun12k_sg05lp3` | Deye SUN-12K-SG05LP3 (3-phase hybrid) — default |
-| `sun_sg05lp3_3ph` | Deye SUN-5/6/8/10/12K-SG05LP3 (3-phase hybrid) |
-| `sun_sg04lp3_3ph` | Deye SUN-5/6/8/10/12K-SG04LP3 (3-phase hybrid) |
+| Model key | Label | Register map |
+|-----------|-------|--------------|
+| `sun12k_sg05lp3` | Deye SUN-12K-SG05LP3 (3-phase hybrid) — default | `sun_3ph_hybrid.yaml` |
+| `sun_sg05lp3_3ph` | Deye SUN-5/6/8/10/12K-SG05LP3 (3-phase hybrid) | `sun_3ph_hybrid.yaml` |
+| `sun_sg04lp3_3ph` | Deye SUN-5/6/8/10/12K-SG04LP3 (3-phase hybrid) | `sun_3ph_hybrid.yaml` |
+| `sun6k_sg06lp1_1ph` | Deye SUN-3/5/6K-SG06LP1 (1-phase hybrid) | `sun_1ph_hybrid.yaml` |
+
+The single-phase map follows Deye's single-phase hybrid protocol (the `SG0*LP1` family). It was written from the protocol document and a community definition and has not been verified on every unit, so compare a few values (battery SOC, PV power, grid power) with the inverter display after the first start. Other single-phase models of the family probably work with the same map but are not listed until someone confirms them.
+
+### Single-phase differences
+
+- One grid / load / inverter phase: there are no L2/L3 entities.
+- **Grid Power** is the inverter's own grid-port measurement (register 169); **Grid CT Power** is the external CT (register 172). Both are positive when importing and negative when exporting.
+- **Grid Import Total** is stored by the inverter in registers 78 and 80 (79 holds the grid frequency); the integration reads that split value automatically.
+- Generator / smart-load port settings are disabled by default; enable them only if you wired a generator.
+
+### RS485 gateway with ser2net (e.g. Raspberry Pi + USB-RS485)
+
+If a Raspberry Pi shares the inverter's RS485 bus through `ser2net`, Home Assistant sees a raw serial-over-TCP socket, not Modbus TCP:
+
+1. Choose the **TCP port** you gave `ser2net` (e.g. `502` or `2000`) as the integration port.
+2. In **Configure**, set **Transport** to `rtutcp` (Modbus RTU frames over a TCP socket). The serial parameters (typically `9600 8N1`) are set in the `ser2net` config, not in Home Assistant.
+3. Set the **Modbus unit ID** to the inverter's Modbus address (default `1`).
+4. Run `ser2net` in raw mode (no telnet/RFC2217 negotiation) and allow only **one** client connection, since the RS485 bus accepts a single Modbus master.
 
 Rebadged units on the same platform (Sunsynk, etc.) will generally work too.
 
@@ -181,7 +200,7 @@ data:
 - **32-bit energy counters are stored low-word-first** (`word_order: low_high`, little-endian by word). The integration reassembles them automatically.
 - **Temperatures** use a raw offset of 1000 and scale 0.1, i.e. `°C = (raw − 1000) × 0.1`.
 - **Signed values** (battery/grid/load power and current) are decoded as two's-complement. Grid total power is **positive when importing, negative when exporting**.
-- The register map is a plain YAML file (`custom_components/deye_modbus/maps/sun_3ph_hybrid.yaml`) derived from Deye's official three-phase energy-storage Modbus protocol document.
+- The register map is a plain YAML file (`custom_components/deye_modbus/maps/sun_3ph_hybrid.yaml`) derived from Deye's official Modbus protocol documents (three-phase: `sun_3ph_hybrid.yaml`, single-phase: `sun_1ph_hybrid.yaml`).
 
 ---
 

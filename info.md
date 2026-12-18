@@ -24,6 +24,7 @@ Rarely used entities (PV3/PV4, per-phase detail, grid protection limits) ship **
 - Deye SUN-12K-SG05LP3 (3-phase hybrid)
 - Deye SUN-5/6/8/10/12K-SG05LP3 (3-phase hybrid)
 - Deye SUN-5/6/8/10/12K-SG04LP3 (3-phase hybrid)
+- Deye SUN-3/5/6K-SG06LP1 (1-phase hybrid)
 
 ### Quick start
 
@@ -59,6 +60,7 @@ Málo používané entity (PV3/PV4, detaily po fázích, ochranné meze sítě) 
 - Deye SUN-12K-SG05LP3 (třífázový hybridní)
 - Deye SUN-5/6/8/10/12K-SG05LP3 (třífázový hybridní)
 - Deye SUN-5/6/8/10/12K-SG04LP3 (třífázový hybridní)
+- Deye SUN-3/5/6K-SG06LP1 (jednofázový hybridní)
 
 ### Rychlý start
 

@@ -13,6 +13,10 @@ from typing import Final
 # The SUN-*K-SG04LP3 / SG05LP3 families share the same Modbus register map.
 _THREE_PHASE_MAP: Final = "sun_3ph_hybrid.yaml"
 
+# Single-phase low-voltage hybrid protocol (device type 0x0300).
+# The SUN-*K-SG0xLP1 family shares one Modbus register map.
+_SINGLE_PHASE_MAP: Final = "sun_1ph_hybrid.yaml"
+
 MODELS: Final[dict[str, dict[str, str]]] = {
     "sun12k_sg05lp3": {
         "label": "Deye SUN-12K-SG05LP3 (3-phase hybrid)",
@@ -31,6 +35,13 @@ MODELS: Final[dict[str, dict[str, str]]] = {
         "map": _THREE_PHASE_MAP,
         "manufacturer": "Deye",
         "model": "SUN-xxK-SG04LP3",
+    },
+    "sun6k_sg06lp1_1ph": {
+        "label": "Deye SUN-3/5/6K-SG06LP1 (1-phase hybrid)",
+        "map": _SINGLE_PHASE_MAP,
+        "manufacturer": "Deye",
+        "model": "SUN-3/5/6K-SG06LP1",
+        "device_name": "Deye SG06",   # -> sensor.deye_sg06_*
     },
 }
 
